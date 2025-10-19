@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+  rating    Int      @default(1200)
+  createdAt DateTime @default(now())
+
+  // Relations
+  matchesAsPlayer1 Match[] @relation("Player1Matches")
+  matchesAsPlayer2 Match[] @relation("Player2Matches")
+  matchesAsWinner  Match[] @relation("WinnerMatches")
+  queues           Queue[] // ← add this line for Queue relation
+}
+
+model Match {
+  id               Int       @id @default(autoincrement())
+  player1Id        Int
+  player2Id        Int?
+  winnerId         Int?
+  status           String    @default("waiting") // waiting | ongoing | finished
+  currentQuestion  Int       @default(0)
+  questions        String[]  // store 3 random question IDs
+  startedAt        DateTime? // when match starts
+  finishedAt       DateTime? // when match ends
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  // Relations
+  player1          User      @relation("Player1Matches", fields: [player1Id], references: [id])
+  player2          User?     @relation("Player2Matches", fields: [player2Id], references: [id])
+  winner           User?     @relation("WinnerMatches", fields: [winnerId], references: [id])
+}
+
+
+model Queue {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  joinedAt  DateTime @default(now())
+}
+
